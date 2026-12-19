@@ -10,6 +10,7 @@
 
 - 批量测试预设节点（电信/联通/移动/教育网等）
 - 支持 `-4` / `-6` 切换 IPv4 / IPv6
+- 支持 `-s` 指定探测使用的本机源 IPv4 地址
 - 支持 `-l cn|en` 切换输出语言
 - 支持 `-i zc|nt` 切换节点数据源（默认 `nt`）
 
@@ -35,6 +36,9 @@ wget --no-check-certificate "https://raw.githubusercontent.com/tomdiary/besttrac
 # 默认：IPv4 + 中文 + 节点源 nt
 bash <(curl -Ls "https://raw.githubusercontent.com/tomdiary/besttrace/main/main.sh")
 
+# 指定源 IPv4 地址（请替换为本机已配置的地址）
+bash <(curl -Ls "https://raw.githubusercontent.com/tomdiary/besttrace/main/main.sh") -s 192.0.2.10
+
 # IPv6 + 中文
 bash <(curl -Ls "https://raw.githubusercontent.com/tomdiary/besttrace/main/main.sh") -6
 
@@ -54,6 +58,7 @@ bash <(curl -Ls "https://raw.githubusercontent.com/tomdiary/besttrace/main/main.
 | :--: | :--: | :-- |
 | `-4` | - | 仅测试 IPv4（默认） |
 | `-6` | - | 仅测试 IPv6 |
+| `-s` | IPv4 地址 | 指定本机源 IPv4 地址，默认自动选择，不能与 `-6` 同用 |
 | `-i` | `zc` / `nt` | 节点数据源：`zc=zstaticcdn`，`nt=nxtrace`（默认 `nt`） |
 | `-l` | `cn` / `en` | 输出语言：中文/英文（默认 `cn`） |
 | `-h` | - | 显示帮助 |

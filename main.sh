@@ -32,6 +32,7 @@ set -e
 
 # 回程IP：4-IPv4，6-IPv6，默认IPv4
 TRACE_IPVER=4
+SOURCE_IPV4=""
 # 回程语言：cn-中文，en-英文，默认中文
 TRACE_LANG=cn
 # 节点数据源：nt=nxtrace(raw GitHub)，zc=zstaticcdn
@@ -122,14 +123,16 @@ print_center() {
 
 # 打印帮助信息
 usage() {
-  echo "Usage: $0 [-4] [-6] [-i zc|nt] [-l cn|en]"
+  echo "Usage: $0 [-4|-6] [-s IPv4] [-i zc|nt] [-l cn|en]"
   echo "  -4          IPv4 only (default)"
   echo "  -6          IPv6 only"
+  echo "  -s IPv4     Local source IPv4 address (IPv4 only)"
   echo "  -i zc|nt    Nodes: zc=zstaticcdn, nt=nxtrace (default: nt)"
   echo "  -l cn|en    Language: cn=中文, en=English (default: cn)"
   echo ""
   echo "Example: $0 -6 -l en"
   echo "Example: $0 -i zc -4"
+  echo "Example: $0 -s 192.0.2.10"
 }
 
 # 若目标为 host:port 或 [ipv6]:port，则拆出主机与端口（供 --tcp --port）
@@ -252,10 +255,9 @@ load_nodes_from_json() {
 main() {
   apply_nodes_source
 
-  if [ "$TRACE_IPVER" = "6" ]; then
-    NT_IP_FLAG="--ipv6"
-  else
-    NT_IP_FLAG="--ipv4"
+  local trace_args=("--ipv${TRACE_IPVER}" -g "$TRACE_LANG" -M)
+  if [ -n "$SOURCE_IPV4" ]; then
+    trace_args+=(--source "$SOURCE_IPV4")
   fi
 
   check_nexttrace
@@ -294,18 +296,26 @@ main() {
     _h="${_hp[0]}"
     _p="${_hp[1]:-}"
     if [ -n "$_p" ]; then
-      nexttrace $NT_IP_FLAG -g "$TRACE_LANG" -M --tcp --port "$_p" "$_h"
+      nexttrace "${trace_args[@]}" --tcp --port "$_p" "$_h"
     else
-      nexttrace $NT_IP_FLAG -g "$TRACE_LANG" -M "$host"
+      nexttrace "${trace_args[@]}" "$host"
     fi
   done
   echo "========================================================================="
 }
 
-while getopts "46hi:l:" opt; do
+while getopts "46hi:l:s:" opt; do
   case $opt in
     4) TRACE_IPVER=4 ;;
     6) TRACE_IPVER=6 ;;
+    s)
+      octet='(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])'
+      if ! [[ "$OPTARG" =~ ^$octet([.]$octet){3}$ ]]; then
+        echo "Invalid -s option: expected an IPv4 address." >&2
+        exit 1
+      fi
+      SOURCE_IPV4="$OPTARG"
+      ;;
     i)
       case "${OPTARG}" in
         zc | nt) NODES_SOURCE="${OPTARG}" ;;
@@ -322,5 +332,10 @@ while getopts "46hi:l:" opt; do
     *) usage; exit 1 ;;
   esac
 done
+
+if [ -n "$SOURCE_IPV4" ] && [ "$TRACE_IPVER" = "6" ]; then
+  echo "Cannot use -s with -6." >&2
+  exit 1
+fi
 
 main
